@@ -1,0 +1,124 @@
+#include <iostream>
+#include <iomanip>
+#include <windows.h>
+
+// Функция получения значения бита по индексу
+bool get_bit(const unsigned char* bytes, int bit_index) {
+    int byte_idx = bit_index / 8;
+    int bit_offset = bit_index % 8;
+    return (bytes[byte_idx] >> bit_offset) & 1;
+}
+
+// Функция изменения бита
+void set_bit(unsigned char* bytes, int bit_index, bool value) {
+    int byte_idx = bit_index / 8;
+    int bit_offset = bit_index % 8;
+    if (value) {
+        bytes[byte_idx] |= (1 << bit_offset);
+    }
+    else {
+        bytes[byte_idx] &= ~(1 << bit_offset);
+    }
+}
+
+// Функция вывода
+void print_binary(const unsigned char* bytes, size_t total_bytes) {
+    int total_bits = static_cast<int>(total_bytes * 8);
+    for (int i = total_bits - 1; i >= 0; --i) {
+        std::cout << get_bit(bytes, i);
+        if (i % 8 == 0) {
+            std::cout << " ";
+        }
+    }
+    std::cout << "\n";
+}
+
+// Замена групп битов
+void swap_bit(unsigned char* bytes, size_t total_bytes, int high1, int high2, int len) {
+    int total_bits = static_cast<int>(total_bytes * 8);
+
+    if (high1 < 0 || high1 >= total_bits || high2 < 0 || high2 >= total_bits) {
+        std::cout << "Ошибка: Номера старших битов выходят за пределы \n";
+    }
+    if (high1 - len + 1 < 0 || high2 - len + 1 < 0) {
+        std::cout << "Ошибка: Длина группы выходит за границы младших битов \n";
+    }
+
+    for (int i = 0; i < len; ++i) {
+        int idx1 = high1 - i;
+        int idx2 = high2 - i;
+
+        bool bit1 = get_bit(bytes, idx1);
+        bool bit2 = get_bit(bytes, idx2);
+
+        set_bit(bytes, idx1, bit2);
+        set_bit(bytes, idx2, bit1);
+    }
+}
+
+// Объединение для типа int
+union IntData {
+    int value;
+    unsigned char bytes[sizeof(int)];
+};
+
+// Объединение для типа long double
+union LongDoubleData {
+    long double value;
+    unsigned char bytes[sizeof(long double)];
+};
+
+void process_int() {
+    IntData data;
+    std::cout << "1. ИССЛЕДОВАНИЕ ТИПА int (" << sizeof(int) * 8 << " бит)\n";
+    std::cout << "Введите целое число (int): ";
+    std::cin >> data.value;
+
+    std::cout << "Исходное двоичное представление:\n";
+    print_binary(data.bytes, sizeof(int));
+
+    int high1 = 0, high2 = 0, len = 0;
+    std::cout << "Введите номер старшего бита 1-й группы: ";
+    std::cin >> high1;
+    std::cout << "Введите номер старшего бита 2-й группы: ";
+    std::cin >> high2;
+    std::cout << "Введите количество бит в группе: ";
+    std::cin >> len;
+
+    swap_bit(data.bytes, sizeof(int), high1, high2, len);
+    std::cout << "\nДвоичное представление после обмена:\n";
+    print_binary(data.bytes, sizeof(int));
+    std::cout << "Полученное значение int: " << data.value << "\n";
+    std::cout<<"\n";
+}
+
+void process_longdouble() {
+    LongDoubleData data;
+    std::cout << "2. ИССЛЕДОВАНИЕ ТИПА long double (" << sizeof(long double) * 8 << " бит)\n";
+    std::cout << "Введите вещественное число (long double): ";
+    std::cin >> data.value;
+
+    std::cout << "Исходное двоичное представление:\n";
+    print_binary(data.bytes, sizeof(long double));
+
+    int high1 = 0, high2 = 0, len = 0;
+    std::cout << "Введите номер старшего бита 1-й группы: ";
+    std::cin >> high1;
+    std::cout << "Введите номер старшего бита 2-й группы: ";
+    std::cin >> high2;
+    std::cout << "Введите количество бит в группе: ";
+    std::cin >> len;
+
+    swap_bit(data.bytes, sizeof(long double), high1, high2, len);
+    std::cout << "\nДвоичное представление после обмена:\n";
+    print_binary(data.bytes, sizeof(long double));
+    std::cout << "Полученное значение long double: " << std::setprecision(15) << data.value << "\n";
+}
+
+int main() {
+    SetConsoleCP(CP_UTF8);
+    SetConsoleOutputCP(CP_UTF8);
+    process_int();
+    process_longdouble();
+    return 0;
+}
